@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090307">
+<meta property="og:title" content="Для тебя ❤️">
+<meta property="og:description" content="Открой маленький сюрприз.">
+<title>Для тебя ❤️</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090307;color:#ffedf3}body{font-family:Georgia,'Times New Roman',serif;background:radial-gradient(ellipse at 50% 40%,#270812 0%,#10050c 39%,#050307 80%)}canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:manipulation}.message{position:absolute;bottom:max(9vh,calc(env(safe-area-inset-bottom) + 35px));width:100%;text-align:center;pointer-events:none;animation:arrive 2s 1.4s both}h1{font-size:clamp(35px,8vw,64px);font-weight:400;letter-spacing:-.035em;margin:0;text-shadow:0 0 25px #ff437d70}.heart{display:inline-block;color:#ff3b64;font-size:.72em;animation:pulse 2.8s ease-in-out infinite;margin-left:.1em}.hint{font:12px system-ui,sans-serif;letter-spacing:.13em;color:#d9a1ae;position:absolute;bottom:max(3vh,env(safe-area-inset-bottom));width:100%;text-align:center;opacity:0;animation:arrive 1s 3.5s forwards;pointer-events:none}@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@keyframes pulse{50%{transform:scale(1.13)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}.hint{opacity:1}}
+</style>
+</head>
+<body><canvas id="scene" aria-label="Вращающаяся цифровая красная роза из светящихся символов"></canvas><div class="message"><h1>Для тебя <span class="heart">♥</span></h1></div><div class="hint">КОСНИСЬ РОЗЫ</div>
+<script>
+'use strict';
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+const chars='01:·+*<>/{}#',P=[],petals=[],sparks=[];const tau=Math.PI*2;
+let seed=741,w,h,dpr,scale,cx,cy,start=performance.now(),angle=0,boost=0,last=0;
+function rnd(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}
+function point(x,y,z,type,tone){P.push({x,y,z,type,tone,c:chars[Math.floor(rnd()*chars.length)],phase:rnd()*tau,delay:rnd()})}
+for(let ring=0;ring<6;ring++){
+  const n=[3,5,7,9,10,12][ring],R=[.25,.48,.73,1.00,1.28,1.51][ring],height=[.94,1.03,1.04,.98,.90,.77][ring],width=[.22,.34,.45,.57,.67,.73][ring];
+  for(let k=0;k<n;k++){
+    const a=k*tau/n+ring*1.12;
+    for(let i=0;i<18;i++)for(let j=0;j<11;j++){
+      const t=(i+rnd()*.7)/18,u=(j+rnd()*.7)/11*2-1;
+      const shape=Math.pow(Math.sin(Math.PI*t),.55)*.76+.24*t;
+      const rr=.10+(R-.10)*Math.pow(t,.8)+.20*Math.pow(t,6) - .13*u*u*t;
+      const tangent=width*shape*u;
+      const y=.10+height*Math.sin(t*Math.PI*.72)+.28*(1-ring/6)*t-.22*Math.pow(t,7)+.09*u*u+ .035*Math.cos(u*7+k)*t;
+      const r=rr-.12*u*u;
+      point(Math.cos(a)*r-Math.sin(a)*tangent,y+.35,Math.sin(a)*r+Math.cos(a)*tangent,0,.27+.45*t+.17*rnd()+ring*.015);
+    }
+  }
+}
+for(let i=0;i<104;i++)for(let j=0;j<10;j++){
+ const t=i/103,a=j*tau/10;point(.10*Math.sin(t*5)+.057*Math.cos(a),.54-3.63*t,.065*Math.sin(a),1,.38+rnd()*.5)
+}
+for(const [a,yy,len] of [[.28,-1.23,1.17],[3.58,-1.98,1.12],[1.92,-.63,.66]]){
+ for(let i=0;i<33;i++)for(let j=0;j<13;j++){
+  const t=(i+rnd()*.7)/33,u=j/6-1,s=Math.sin(Math.PI*t)*.32*u;
+  const r=t*len;point(Math.cos(a)*r-Math.sin(a)*s,yy+.55*t+.15*Math.sin(t*Math.PI)+.10*(1-u*u),Math.sin(a)*r+Math.cos(a)*s,1,.40+.24*(1-Math.abs(u))+.25*rnd())
+ }
+}
+for(let k=0;k<52;k++)petals.push({x:rnd(),y:rnd(),z:rnd(),s:2+rnd()*5,a:rnd()*tau,p:rnd()*tau});
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){w=innerWidth;h=innerHeight;dpr=Math.min(devicePixelRatio||1,2);canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(w*.245,h*.145,145);cx=w/2;cy=h*.39}
+addEventListener('resize',resize);resize();
+function burst(e){boost+=.5; const x=e.clientX||w/2,y=e.clientY||h*.4;for(let i=0;i<40;i++){const a=rnd()*tau,v=25+rnd()*105;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.6+rnd(),s:8+rnd()*9})}}
+canvas.addEventListener('pointerdown',burst);
+function frame(now){
+ const time=(now-start)/1000,dt=Math.min(.05,(now-(last||now))/1000);last=now;
+ angle+=reduced?0:dt*(.24+boost);boost*=Math.exp(-dt*2);
+ ctx.clearRect(0,0,w,h);
+ // Airborne rose petals
+ for(const p of petals){const x=(p.x*w+Math.sin(time*.4+p.p)*36+w)%w,y=((p.y*h+time*(7+15*p.z))% (h+30))-15;ctx.save();ctx.translate(x,y);ctx.rotate(p.a+time*.4);ctx.globalAlpha=.12+p.z*.28;ctx.fillStyle=p.z>.65?'#ec3768':'#a51d43';ctx.beginPath();ctx.ellipse(0,0,p.s,p.s*.48,0,0,tau);ctx.fill();ctx.restore()}
+ const c=Math.cos(angle),s=Math.sin(angle),pitch=.26,cp=Math.cos(pitch),sp=Math.sin(pitch),reveal=reduced?1:Math.min(1,time/2.5),float=reduced?0:Math.sin(time*.85)*.045;
+ const screen=[];
+ for(const p of P){
+  if(p.delay>reveal)continue;
+  const x=p.x*c-p.z*s,z=p.x*s+p.z*c,yy=p.y*cp-z*sp,zz=p.y*sp+z*cp,pr=5/(5-zz*.68);
+  const a=Math.min(1,(reveal-p.delay)*5+.12);
+  screen.push({p,x:cx+x*scale*pr,y:cy-(yy+float)*scale*pr,z:zz,pr,a});
+ }
+ screen.sort((a,b)=>a.z-b.z);
+ ctx.textAlign='center';ctx.textBaseline='middle';
+ const font=Math.max(4.5,scale*.061);ctx.font=font+'px monospace';
+ for(const d of screen){
+  const p=d.p,light=.50+.5*Math.sin(p.phase+time*1.18),depth=Math.max(.22,Math.min(1,.63+d.z*.24)),b=p.tone*depth;
+  ctx.globalAlpha=d.a*(.46+.47*depth);
+  if(p.type===0)ctx.fillStyle='rgb('+Math.round(150+b*105)+','+Math.round(8+b*72+light*13)+','+Math.round(40+b*88+light*8)+')';
+  else ctx.fillStyle='rgb('+Math.round(20+b*72)+','+Math.round(70+b*125)+','+Math.round(37+b*62)+')';
+  ctx.fillText(p.c,d.x,d.y);
+ }
+ ctx.globalAlpha=1;
+ for(let i=sparks.length-1;i>=0;i--){const p=sparks[i];p.life-=dt;if(p.life<=0){sparks.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=15*dt;ctx.font=p.s+'px Georgia';ctx.globalAlpha=Math.min(1,p.life);ctx.fillStyle='#ff5685';ctx.fillText('♥',p.x,p.y)}
+ ctx.globalAlpha=1;requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+</script>
+</body></html>
